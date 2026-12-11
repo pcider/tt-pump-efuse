@@ -353,8 +353,8 @@ proc efx_extend_cut_stripes {} {
 # drawn here as one special wire on the pins' layer (Metal3, never Metal5): a narrow neck
 # over each pin and the full VPROG_WIDTH in the gap between the macros, kept 1 um clear
 # of both macro edges. The net is marked special so the signal router leaves it alone.
-set efx_vprog_width 15.0
-set efx_vprog_edge 1.0
+set ::efx_vprog_width 15.0
+set ::efx_vprog_edge 1.0
 
 proc efx_pin_box {inst_name pin} {
     set block [ord::get_db_block]
@@ -373,7 +373,6 @@ proc efx_pin_box {inst_name pin} {
 }
 
 proc efx_vprog_wire {} {
-    global efx_vprog_width efx_vprog_edge
     set block [ord::get_db_block]
     set tech [ord::get_db_tech]
     set dbu [$tech getDbUnitsPerMicron]
@@ -392,9 +391,9 @@ proc efx_vprog_wire {} {
     set net [$ita getNet]
     if {$net eq "NULL" || $net ne [$itb getNet]} { error "pump efuse: VPROG pins are not on one net" }
     set layer [$tech findLayer $la]
-    set e [expr {round($efx_vprog_edge * $dbu)}]
+    set e [expr {round($::efx_vprog_edge * $dbu)}]
     set ym [expr {($ylo + $yhi) / 2}]
-    set hw [expr {round($efx_vprog_width * $dbu / 2)}]
+    set hw [expr {round($::efx_vprog_width * $dbu / 2)}]
     set gx1 [expr {$ax2 + $e}]
     set gx2 [expr {$bx1 - $e}]
     $net setSpecial
