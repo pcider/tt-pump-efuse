@@ -67,8 +67,8 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
 >>> import pump_efuse as pe
 >>> pe.start('chip01')
 >>> pe.read_all()
->>> pe.pump_only('100ms', trim=2)
->>> pe.program(0, '200us', trim=2)
+>>> pe.pump_only('100ms', trim=3)
+>>> pe.program(0, '200us', trim=3)
 >>> pe.program(1, '200us', pump=False)
 ```
 
@@ -76,14 +76,14 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
 
 1. Read all 32 bits (`read_all()`); a fresh chip reads all 0.
 2. Calibrate TRIM: for trim 0 to 7 run `pump_only('100ms', trim=t)` and measure `uo[0]` with a
-   scope or frequency counter while `uo[3]` is high. Pick the code that gives 2.7-3.6 MHz on
-   `uo[0]` (170-230 MHz ring, divided by 64). Simulation suggests 2 at typical. Note `err`: if
-   the regulation output never reports the target, use `wait_ready=False` from then on.
+   scope or frequency counter while `uo[3]` is high. Pick the code closest to 3.1 MHz on
+   `uo[0]` (200 MHz ring divided by 64; 2.6-3.6 MHz is fine). Simulation suggests 3 at typical, 0 at
+   slow and 6 at fast corners. Note `err`: if the regulation output never reports the target, use `wait_ready=False` from then on.
 3. Program pairs: the even bit of a word with the pump, the odd bit with the pump bypassed,
    same pulse, so both modes see the same word and sense amplifier. Start with 200 us (the
    pump was sized for 100-350 us at about 12 mA).
 4. A bit that still reads 0: do not repeat the same setting. Step to a longer pulse (1 ms,
-   10 ms, 100 ms), then to a higher pump voltage via a slower or faster trim, on a new bit if
+   10 ms, 100 ms), then to another trim (more pump current under load), on a new bit if
    you want a clean comparison.
 5. Copy the log off the board (`mpremote cp :pump_efuse_log.csv .`).
 
@@ -98,9 +98,8 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
   setting instead of retrying, and log any partly blown fuse (a current step but readout 0)
   as a result.
 - Keep pulses short: 100 ms pulses with the pump are a stress test of the pump and wiring.
-- `clk_div` stops when the pump skips cycles at target, so its frequency is only the ring
-  frequency during start-up or under load; measure it during a programming pulse or with a
-  low trim in `pump_only`.
+- `clk_div` is taken from the ring before the pulse-skip gate, so it runs whenever the pump is
+  enabled, also while regulation skips cycles; measure it any time `uo[1]` is high.
 
 ## External hardware
 

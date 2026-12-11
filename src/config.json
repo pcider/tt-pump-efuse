@@ -38,12 +38,12 @@
   "//": "VPROG special wire between them; the regular stripe pair (FP_PDN_VOFFSET) sits left of u_efuse.",
   "MACROS": {
     "pcider_pump_efuse_x3_16x2": {
-      "instances": {"u_efuse": {"location": [12.32, 3.92], "orientation": "N"}},
+      "instances": {"u_efuse": {"location": [12.32, 19.6], "orientation": "N"}},
       "gds": ["dir::../macros/pcider_pump_efuse_x3_16x2.gds"],
       "lef": ["dir::../macros/pcider_pump_efuse_x3_16x2.lef"]
     },
     "pcider_pump_cp": {
-      "instances": {"u_pump": {"location": [155.68, 3.92], "orientation": "N"}},
+      "instances": {"u_pump": {"location": [155.68, 19.6], "orientation": "N"}},
       "gds": ["dir::../macros/pcider_pump_cp.gds"],
       "lef": ["dir::../macros/pcider_pump_cp.lef"]
     }
