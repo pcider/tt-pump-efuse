@@ -18,7 +18,7 @@ This is a custom GDS submission. The `gds` workflow does not run LibreLane; it p
 committed layout with `TinyTapeout/tt-gds-action/custom_gds` and runs the normal precheck.
 The layout needs two hard macros (`macros/`: the pump and the fuse array) and a custom PDN
 script (`src/pdn_cfg.tcl`: one VPWR/VGND strap over every macro power port, and the VPROG
-wire, a 15 um Metal3 bar between the two macros with no tile pin), so it is hardened locally
+wire, a 20 um wide Metal3 bar between the two macros with no tile pin), so it is hardened locally
 and the exact final files are committed in `gds/`, `lef/` and `gl/`.
 
 `src/` stays as the source of the layout; it is not rebuilt by CI.
