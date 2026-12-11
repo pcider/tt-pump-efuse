@@ -4,10 +4,11 @@
 
 A 32-bit GF180MCU eFuse array (16 x 2, x3 select NMOS, from
 [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)) whose programming PMOS
-runs from an on-tile charge pump (VPROG, regulated to about 4.8 V from 3.3 V) instead of the
+runs from an on-tile charge pump (VPROG, meant to reach about 4.8 V from 3.3 V) instead of the
 3.3 V rail. Every chip can also program with the pump off, for comparison.
 
-**Nothing here is verified on silicon.** The pump is SPICE-simulated only.
+**Nothing here is verified on silicon.** The pump is SPICE-simulated only, and in simulation it
+folds back to about 3 V under a fuse load, so programming with the pump off is the dependable path.
 
 - Datasheet, pinout, programming procedure and bench notes: [docs/info.md](docs/info.md)
 - Demo board script (MicroPython): [test/demoboard/pump_efuse.py](test/demoboard/pump_efuse.py)

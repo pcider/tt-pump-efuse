@@ -15,7 +15,13 @@ the stock array. The controller can program with the pump on or off (`nopump`: E
 the fuse current comes from VDD through the park switch, about 90 ohm at typical in
 simulation, so a little below the stock array's 3.3 V), so each chip compares both on its own fuses.
 
-**Nothing here is verified on silicon.** The pump is SPICE-simulated only.
+**Nothing here is verified on silicon.** The pump is SPICE-simulated only, and the simulation
+of the final layout is not encouraging: with no load it regulates at about 5.4 V, but into a
+fuse-like 450 ohm load it folds back to about 3 V at typical and 1.6 V at slow/hot, because the
+MOS flying capacitors lose most of their capacitance near threshold. So the pump may deliver less
+than the direct 3.3 V path. It is safe either way (VPROG only drops under load, and the park
+switch holds it at VDD when off). Treat `nopump` as the dependable programming path and the
+pump as the experiment; measuring how far VPROG really gets is the point of the tile.
 
 The controller (all inputs pass a 2-flop synchroniser):
 
@@ -83,7 +89,7 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
    slow and 6 at fast corners. Note `err`: if the regulation output never reports the target, use `wait_ready=False` from then on.
 3. Program pairs: the even bit of a word with the pump, the odd bit with the pump bypassed,
    same pulse, so both modes see the same word and sense amplifier. Start with 200 us (the
-   pump was sized for 100-350 us at about 12 mA).
+   pump was meant for 100-350 us at about 12 mA, which simulation now doubts).
 4. A bit that still reads 0: do not repeat the same setting. Step to a longer pulse (1 ms,
    10 ms, 100 ms), then to another trim (more pump current under load), on a new bit if
    you want a clean comparison.
@@ -94,7 +100,7 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
 - Measure the 3.3 V supply current with a shunt (for example 1 ohm in the tile supply, or
   the demo board's current sense if fitted) on a scope, triggered on `uo[3]`. A fuse that
   blows shows a current step down during the pulse; this tells you when it opened, which the
-  readout cannot. Simulation expects 25-35 mA from the supply while pumping into a fuse;
+  readout cannot. Simulation expects about 20 mA from the supply while pumping into a fuse;
   record the pump alone (`pump_only`) as the baseline for each trim.
 - The literature reports that retrying a fuse at the same voltage does not help. Change the
   setting instead of retrying, and log any partly blown fuse (a current step but readout 0)
