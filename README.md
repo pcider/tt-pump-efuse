@@ -5,7 +5,7 @@
 A 32-bit GF180MCU eFuse array (16 x 2, x3 select NMOS, from
 [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)) whose programming PMOS
 runs from an on-tile charge pump (VPROG, regulated to about 4.8 V from 3.3 V) instead of the
-3.3 V rail. The pump can be bypassed, so every chip compares programming with and without it.
+3.3 V rail. Every chip can also program with the pump off, for comparison.
 
 **Nothing here is verified on silicon.** The pump is SPICE-simulated only.
 
