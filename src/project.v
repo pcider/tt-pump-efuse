@@ -13,7 +13,7 @@
  *             Changing the command while a program or pump-only sequence runs aborts it.
  * uio_in[2:0] pump TRIM[2:0]
  * uio_in[4:3] pulse: 0 = 200 us, 1 = 1 ms, 2 = 10 ms, 3 = 100 ms (1 MHz clk, or 10 MHz with fast)
- * uio_in[5]   nopump: keep the pump off, program from the 3.3 V path only
+ * uio_in[5]   nopump: keep the pump off, program through its park switch from VDD
  * uio_in[6]   noready: do not wait for the pump's VPROG ready output, startup delay only
  * uio_in[7]   fast: the clock is 10 MHz (prescaler 100 instead of 10)
  * uo_out[0]   pump CLK_DIV (straight from the pump, for frequency measurement)
