@@ -11,6 +11,7 @@ runs from an on-tile charge pump (VPROG, meant to reach about 4.8 V from 3.3 V) 
 fuse-like load it gives about 3.7 V at typical and 3.3 V at the slow/hot corner, about the fuse
 power of the stock array at 4.5 V at typical, so program pairs with and without the pump.
 
+- `ua[0]` is VPROG / 3 (a 60 kohm divider): measure VPROG as 3 x `ua[0]` with a high-impedance meter.
 - Datasheet, pinout, programming procedure and bench notes: [docs/info.md](docs/info.md)
 - Demo board script (MicroPython): [test/demoboard/pump_efuse.py](test/demoboard/pump_efuse.py)
 
@@ -18,9 +19,11 @@ power of the stock array at 4.5 V at typical, so program pairs with and without 
 
 This is a custom GDS submission. The `gds` workflow does not run LibreLane; it packages the
 committed layout with `TinyTapeout/tt-gds-action/custom_gds` and runs the normal precheck.
-The layout needs two hard macros (`macros/`: the pump and the fuse array) and a custom PDN
-script (`src/pdn_cfg.tcl`: one VPWR/VGND strap over every macro power port, and the VPROG
-wire, a 20 um wide Metal3 bar between the two macros with no tile pin), so it is hardened locally
+It uses the analog 1x2 template (one analog pin, `ua[0]` = VPROG / 3). The layout needs three
+hard macros (`macros/`: the pump, the fuse array and the VPROG / 3 divider) and a custom PDN
+script (`src/pdn_cfg.tcl`: one VPWR/VGND strap over every macro power port, the VPROG wire,
+a 20 um wide Metal3 bar between the pump and the fuse array with a spine to the divider, and
+the Metal4 line from the divider to `ua[0]`; VPROG has no tile pin of its own), so it is hardened locally
 and the exact final files are committed in `gds/`, `lef/` and `gl/`.
 
 `src/` stays as the source of the layout; it is not rebuilt by CI.
