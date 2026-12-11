@@ -19,6 +19,8 @@
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections
+add_global_connection -net VGND -inst_pattern {^u_vmon$} -pin_pattern {^VSS$} -ground
+global_connect
 
 # eFuse experiment: Metal4 power ports of all macros, as {net x1 x2} in DBU.
 # A port is a group of Metal4 boxes of one LEF PORT whose x ranges overlap and
@@ -403,6 +405,54 @@ proc efx_vprog_wire {} {
     puts "pump efuse: VPROG net [$net getName] on $la, x [expr {$x1 / double($dbu)}]-[expr {$x2 / double($dbu)}] y [expr {$ylo / double($dbu)}]-[expr {$yhi / double($dbu)}] ([expr {$h / double($dbu)}] um wide), $n strip(s)"
 }
 
+# VPROG/3 monitor (u_vmon): VPROG from the bar by a Metal3 spine in the channel between the
+# fuse array and the pump, then east above the pump to the divider's west pin; VMON to the
+# analog pin ua[0] by a Metal4 line down a column of the pump with no Metal4 in it and a short
+# jog at the die edge. Both nets are special, so the router leaves them alone.
+
+proc efx_vmon_wires {} {
+    set block [ord::get_db_block]
+    if {[$block findInst u_vmon] eq "NULL"} { return }
+    set tech [ord::get_db_tech]
+    set dbu [$tech getDbUnitsPerMicron]
+    set m3 [$tech findLayer Metal3]
+    set m4 [$tech findLayer Metal4]
+    lassign [efx_pin_box u_efuse VPROG] ita la ax1 ay1 ax2 ay2
+    lassign [efx_pin_box u_pump VPROG] itb lb bx1 by1 bx2 by2
+    lassign [efx_pin_box u_vmon VPROG] itc lc cx1 cy1 cx2 cy2
+    if {$lc ne "Metal3"} { error "pump efuse: u_vmon VPROG on $lc" }
+    set net [$ita getNet]
+    if {$net ne [$itc getNet]} { error "pump efuse: u_vmon VPROG is not on the VPROG net" }
+    set e [[[$block findInst u_efuse] getBBox] xMax]
+    set p [[[$block findInst u_pump] getBBox] xMin]
+    set ptop [[[$block findInst u_pump] getBBox] yMax]
+    if {$cy1 <= $ptop} { error "pump efuse: u_vmon VPROG pin is not above the pump" }
+    set sx1 [expr {($e + $p) / 2 / 10 * 10 - $dbu}]
+    set sx2 [expr {$sx1 + 2 * $dbu}]
+    set ylo [expr {max($ay1, $by1)}]
+    $itc setSpecial
+    set sw [odb::dbSWire_create $net ROUTED]
+    odb::dbSBox_create $sw $m3 $sx1 $ylo $sx2 $cy2 STRIPE
+    odb::dbSBox_create $sw $m3 $sx1 $cy1 $cx2 $cy2 STRIPE
+    puts "pump efuse: u_vmon VPROG spine x [expr {$sx1 / double($dbu)}]-[expr {$sx2 / double($dbu)}] up to y [expr {$cy2 / double($dbu)}], east to x [expr {$cx2 / double($dbu)}]"
+    lassign [efx_pin_box u_vmon VMON] itm lm mx1 my1 mx2 my2
+    if {$lm ne "Metal4"} { error "pump efuse: u_vmon VMON on $lm" }
+    set mnet [$itm getNet]
+    set bt [$block findBTerm {ua[0]}]
+    if {$bt eq "NULL" || $mnet eq "NULL" || [$bt getNet] ne $mnet} { error "pump efuse: VMON is not on ua\[0\]" }
+    set pb [[lindex [$bt getBPins] 0] getBBox]
+    set ux1 [$pb xMin]
+    set ux2 [$pb xMax]
+    set uy1 [$pb yMin]
+    $mnet setSpecial
+    $itm setSpecial
+    set sw [odb::dbSWire_create $mnet ROUTED]
+    odb::dbSBox_create $sw $m4 $mx1 $uy1 $mx2 $my2 STRIPE
+    set jx2 [expr {$ux2 - $dbu / 2}]
+    odb::dbSBox_create $sw $m4 [expr {min($mx1, $ux1)}] $uy1 [expr {max($mx2, $jx2)}] [expr {$uy1 + 2 * $dbu}] STRIPE
+    puts "pump efuse: VMON to ua\[0\]: Metal4 x [expr {$mx1 / double($dbu)}]-[expr {$mx2 / double($dbu)}] y [expr {$uy1 / double($dbu)}]-[expr {$my2 / double($dbu)}], jog to x [expr {$jx2 / double($dbu)}] (pin x [expr {$ux1 / double($dbu)}]-[expr {$ux2 / double($dbu)}])"
+}
+
 rename pdngen efx_pdngen_orig
 proc pdngen {args} {
     efx_pdngen_orig {*}$args
@@ -410,4 +460,5 @@ proc pdngen {args} {
         puts "efuse experiment: stripe fix failed: $err"
     }
     efx_vprog_wire
+    efx_vmon_wires
 }

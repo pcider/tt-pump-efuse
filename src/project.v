@@ -24,6 +24,7 @@
  * uo_out[5]   bit ui_in[4:0] of the last 32-bit readout
  * uo_out[6]   error: the last sequence was aborted or the pump never became ready
  * uo_out[7]   readout valid
+ * ua[0]       VMON = VPROG / 3, from a 60 kohm poly divider on VPROG (monitor only)
  *
  * The pump EN and the column program lines are gated with ena, rst_n and an 8-bit key
  * register that only holds its value during a program sequence, so a random flop state at
@@ -41,6 +42,7 @@ module tt_um_pcider_pump_efuse #(
     input  wire [7:0] uio_in,
     output wire [7:0] uio_out,
     output wire [7:0] uio_oe,
+    inout  wire [7:0] ua,
     input  wire       ena,
     input  wire       clk,
     input  wire       rst_n
@@ -258,6 +260,13 @@ module tt_um_pcider_pump_efuse #(
       .SENSE(sense_q),
       .OUT(fuse_out)
   );
+
+  pcider_pump_vmon u_vmon (
+      .VPROG(vprog),
+      .VMON(ua[0])
+  );
+
+  wire _unused = &{ua[7:1], 1'b0};
 
   wire busy = state != S_IDLE && state != S_DONE;
 

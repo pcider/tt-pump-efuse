@@ -9,7 +9,7 @@ SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v
 
 # behavioural models of the pump and eFuse hard macros (both RTL and gate level)
-VERILOG_SOURCES += $(PWD)/pcider_pump200_model.v $(PWD)/pcider_pump_efuse_x3_16x2_model.v
+VERILOG_SOURCES += $(PWD)/pcider_pump200_model.v $(PWD)/pcider_pump_efuse_x3_16x2_model.v $(PWD)/pcider_pump_vmon_model.v
 
 ifneq ($(GATES),yes)
 

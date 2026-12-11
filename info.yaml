@@ -10,6 +10,10 @@ project:
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
 
+  # ua[0] is the VPROG / 3 monitor
+  analog_pins: 1
+  uses_vapwr: false
+
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_pcider_pump_efuse"
 
@@ -20,6 +24,7 @@ project:
     - "project.v"
     - "pcider_pump200.v"
     - "pcider_pump_efuse_x3_16x2.v"
+    - "pcider_pump_vmon.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
@@ -53,6 +58,9 @@ pinout:
   uio[5]: "nopump"
   uio[6]: "noready"
   uio[7]: "fast"
+
+  # Analog pins
+  ua[0]: "VMON = VPROG / 3"
 
 # Do not change!
 yaml_version: 6

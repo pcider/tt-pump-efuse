@@ -33,6 +33,7 @@
 
   "//": "Hard macros side by side, VPROG pins (Metal3) facing each other at the same y (fuse y 30-50, pump y 116.14-136.14 in macro coordinates):",
   "//": "u_efuse: pcider_pump_efuse_x3_16x2, 16 x 2 eFuse array (x3 select NMOS) with the programming PMOS on VPROG",
+  "//": "u_vmon: pcider_pump_vmon, VPROG/3 divider above the pump; its VMON pin is wired to ua[0] by a Metal4 line down the pump's strap-free column x 300.84-333.14 (u_pump at x 161.28 puts ua[0] there), its VPROG pin to the bar by a Metal3 spine up the channel west of the pump",
   "//": "u_pump: pcider_pump200, charge pump, VPROG out, EN, TRIM[2:0], VPROG_OK, CLK_DIV",
   "//": "pdn_cfg.tcl draws a full-height VPWR/VGND strap over every Metal4 VDD/VSS port of both and the",
   "//": "VPROG special wire between them; the regular stripe pair (FP_PDN_VOFFSET) sits left of u_efuse.",
@@ -42,8 +43,13 @@
       "gds": ["dir::../macros/pcider_pump_efuse_x3_16x2.gds"],
       "lef": ["dir::../macros/pcider_pump_efuse_x3_16x2.lef"]
     },
+    "pcider_pump_vmon": {
+      "instances": {"u_vmon": {"location": [312.14, 286.16], "orientation": "N"}},
+      "gds": ["dir::../macros/pcider_pump_vmon.gds"],
+      "lef": ["dir::../macros/pcider_pump_vmon.lef"]
+    },
     "pcider_pump200": {
-      "instances": {"u_pump": {"location": [155.68, 19.6], "orientation": "N"}},
+      "instances": {"u_pump": {"location": [161.28, 19.6], "orientation": "N"}},
       "gds": ["dir::../macros/pcider_pump200.gds"],
       "lef": ["dir::../macros/pcider_pump200.lef"]
     }
