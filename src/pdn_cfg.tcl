@@ -350,11 +350,11 @@ proc efx_extend_cut_stripes {} {
 }
 
 # pump eFuse: VPROG runs from the pump macro to the fuse macro and has no tile pin. It is
-# drawn here as one special wire on the pins' layer (Metal3, never Metal5): a narrow neck
-# over each pin and the full VPROG_WIDTH in the gap between the macros, kept 1 um clear
-# of both macro edges. The net is marked special so the signal router leaves it alone.
-set ::efx_vprog_width 15.0
-set ::efx_vprog_edge 1.0
+# drawn here as one special wire on the pins' layer (Metal3, never Metal5): a bar from the far
+# edge of one pin to the far edge of the other, over the y range the two pins share. The net is
+# marked special so the signal router leaves it alone. Detailed placement treats any special
+# Metal2/Metal3 box that is not wider than tall as a blockage for cells under it (DPL-0010 on
+# the macros), so the bar is cut into horizontal strips that abut.
 
 proc efx_pin_box {inst_name pin} {
     set block [ord::get_db_block]
@@ -380,32 +380,27 @@ proc efx_vprog_wire {} {
     lassign [efx_pin_box u_pump VPROG] itb lb bx1 by1 bx2 by2
     if {$la ne $lb} { error "pump efuse: VPROG pins on $la and $lb" }
     if {$la eq "Metal5"} { error "pump efuse: VPROG pin on Metal5" }
-    if {$ax2 > $bx1} {
-        lassign [list $ax1 $ay1 $ax2 $ay2] tx1 ty1 tx2 ty2
-        lassign [list $bx1 $by1 $bx2 $by2] ax1 ay1 ax2 ay2
-        lassign [list $tx1 $ty1 $tx2 $ty2] bx1 by1 bx2 by2
-    }
+    set x1 [expr {min($ax1, $bx1)}]
+    set x2 [expr {max($ax2, $bx2)}]
     set ylo [expr {max($ay1, $by1)}]
     set yhi [expr {min($ay2, $by2)}]
     if {$yhi <= $ylo} { error "pump efuse: VPROG pins do not face each other (y $ay1-$ay2 and $by1-$by2)" }
     set net [$ita getNet]
     if {$net eq "NULL" || $net ne [$itb getNet]} { error "pump efuse: VPROG pins are not on one net" }
     set layer [$tech findLayer $la]
-    set e [expr {round($::efx_vprog_edge * $dbu)}]
-    set ym [expr {($ylo + $yhi) / 2}]
-    set hw [expr {round($::efx_vprog_width * $dbu / 2)}]
-    set gx1 [expr {$ax2 + $e}]
-    set gx2 [expr {$bx1 - $e}]
+    set w [expr {$x2 - $x1}]
+    set h [expr {$yhi - $ylo}]
+    set n [expr {int(ceil($h / (0.8 * $w)))}]
     $net setSpecial
     $ita setSpecial
     $itb setSpecial
     set sw [odb::dbSWire_create $net ROUTED]
-    odb::dbSBox_create $sw $layer $ax1 $ylo $gx1 $yhi STRIPE
-    odb::dbSBox_create $sw $layer $gx2 $ylo $bx2 $yhi STRIPE
-    if {$gx2 > $gx1} {
-        odb::dbSBox_create $sw $layer $gx1 [expr {$ym - $hw}] $gx2 [expr {$ym + $hw}] STRIPE
+    for {set k 0} {$k < $n} {incr k} {
+        set y1 [expr {$ylo + $h * $k / $n}]
+        set y2 [expr {$ylo + $h * ($k + 1) / $n}]
+        odb::dbSBox_create $sw $layer $x1 $y1 $x2 $y2 STRIPE
     }
-    puts "pump efuse: VPROG net [$net getName] on $la, neck [expr {($yhi - $ylo) / double($dbu)}] um at the pins, [expr {2 * $hw / double($dbu)}] um wide over [expr {($gx2 - $gx1) / double($dbu)}] um between the macros"
+    puts "pump efuse: VPROG net [$net getName] on $la, x [expr {$x1 / double($dbu)}]-[expr {$x2 / double($dbu)}] y [expr {$ylo / double($dbu)}]-[expr {$yhi / double($dbu)}] ([expr {$h / double($dbu)}] um wide), $n strip(s)"
 }
 
 rename pdngen efx_pdngen_orig
