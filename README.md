@@ -7,8 +7,9 @@ A 32-bit GF180MCU eFuse array (16 x 2, x3 select NMOS, from
 runs from an on-tile charge pump (VPROG, meant to reach about 4.8 V from 3.3 V) instead of the
 3.3 V rail. Every chip can also program with the pump off, for comparison.
 
-**Nothing here is verified on silicon.** The pump is SPICE-simulated only, and in simulation it
-folds back to about 3 V under a fuse load, so programming with the pump off is the dependable path.
+**Nothing here is verified on silicon.** The pump (v1.9) is SPICE-simulated only. Into a fuse-like
+load it gives about 4 V at typical (about the fuse power of the stock array at 4.5 V) but only
+about 1.9 V at the slow/hot corner, so program pairs with and without the pump.
 
 - Datasheet, pinout, programming procedure and bench notes: [docs/info.md](docs/info.md)
 - Demo board script (MicroPython): [test/demoboard/pump_efuse.py](test/demoboard/pump_efuse.py)
