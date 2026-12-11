@@ -91,8 +91,10 @@ mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
 1. Read all 32 bits (`read_all()`); a fresh chip reads all 0.
 2. Calibrate TRIM: for trim 0 to 7 run `pump_only('100ms', trim=t)` and measure `uo[0]` with a
    scope or frequency counter while `uo[3]` is high. Pick the code closest to 3.1 MHz on
-   `uo[0]` (200 MHz ring divided by 64; 2.6-3.6 MHz is fine). Simulation suggests 3 at typical, 0 at
-   slow and 6 at fast corners. Note `err`: if the regulation output never reports the target, use `wait_ready=False` from then on.
+   `uo[0]` (200 MHz ring divided by 64; 2.6-3.6 MHz is fine), or the fastest code (0) if none
+   gets there. Simulation with layout parasitics puts the ring well below its design frequency
+   (about 114 MHz at code 3 at typical, under 2 MHz on `uo[0]`), so expect code 0 at typical
+   and slow corners. Note `err`: if the regulation output never reports the target, use `wait_ready=False` from then on.
 3. Program pairs: the even bit of a word with the pump, the odd bit with the pump bypassed,
    same pulse, so both modes see the same word and sense amplifier. Start with 200 us (the
    pump was meant for 100-350 us at about 12 mA, which simulation now doubts).
