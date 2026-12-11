@@ -61,6 +61,11 @@ pinout:
 
   # Analog pins
   ua[0]: "VMON = VPROG / 3"
+  ua[1]: ""
+  ua[2]: ""
+  ua[3]: ""
+  ua[4]: ""
+  ua[5]: ""
 
 # Do not change!
 yaml_version: 6
