@@ -90,8 +90,8 @@
   "//": "Clock",
   "RUN_CTS": 1,
 
-  "//": "Repair slew and cap again with global-route parasitics (long nets between the two macros)",
-  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "//": "No second repair with global-route parasitics: it fails on the analog pin nets (RSZ-0074), and timing has ample slack",
+  "RUN_POST_GRT_DESIGN_REPAIR": 0,
 
   "//": "Don't generate power rings",
   "FP_PDN_MULTILAYER": 0,
