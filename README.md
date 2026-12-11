@@ -1,0 +1,36 @@
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
+
+# Charge-pumped eFuse (Tiny Tapeout GF180, 1x2)
+
+A 32-bit GF180MCU eFuse array (16 x 2, x3 select NMOS, from
+[gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)) whose programming PMOS
+runs from an on-tile charge pump (VPROG, regulated to about 4.8 V from 3.3 V) instead of the
+3.3 V rail. The pump can be bypassed, so every chip compares programming with and without it.
+
+**Nothing here is verified on silicon.** The pump is SPICE-simulated only.
+
+- Datasheet, pinout, programming procedure and bench notes: [docs/info.md](docs/info.md)
+- Demo board script (MicroPython): [test/demoboard/pump_efuse.py](test/demoboard/pump_efuse.py)
+
+## How this repository is submitted
+
+This is a custom GDS submission. The `gds` workflow does not run LibreLane; it packages the
+committed layout with `TinyTapeout/tt-gds-action/custom_gds` and runs the normal precheck.
+The layout needs two hard macros (`macros/`: the pump and the fuse array) and a custom PDN
+script (`src/pdn_cfg.tcl`: one VPWR/VGND strap over every macro power port, and the VPROG
+wire, a 15 um Metal3 bar between the two macros with no tile pin), so it is hardened locally
+and the exact final files are committed in `gds/`, `lef/` and `gl/`.
+
+`src/` stays as the source of the layout; it is not rebuilt by CI.
+
+## Checks
+
+- RTL test (`cd test && make -B`): behavioural models of both macros, including a run of the
+  demo board script against the design.
+- Gate-level test on the committed netlist:
+
+  ```sh
+  cd test
+  cp ../gl/tt_um_pcider_pump_efuse.v gate_level_netlist.v
+  make -B GATES=yes PDK_ROOT=<gf180mcu PDK root>
+  ```

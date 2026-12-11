@@ -1,0 +1,46 @@
+name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  gds:
+    # Custom GDS: gds/, lef/ and gl/ are the final layout, LEF and powered netlist of one
+    # local LibreLane build of src/ (pump and eFuse macros plus src/pdn_cfg.tcl), see README.md
+    if: ${{ !(github.event.created && github.ref_name == github.event.repository.default_branch && github.event.head_commit.message == 'Initial commit') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Read top module name
+        id: top_module
+        run: echo "TOP_MODULE=$(yq -r '.project.top_module' info.yaml)" >> "$GITHUB_OUTPUT"
+
+      - name: Package custom GDS
+        uses: TinyTapeout/tt-gds-action/custom_gds@ttgf26g
+        with:
+          pdk: gf180mcuD
+          top_module: ${{ steps.top_module.outputs.TOP_MODULE }}
+          gds_path: gds/${{ steps.top_module.outputs.TOP_MODULE }}.gds
+          lef_path: lef/${{ steps.top_module.outputs.TOP_MODULE }}.lef
+          verilog_path: gl/${{ steps.top_module.outputs.TOP_MODULE }}.v
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Run Tiny Tapeout Precheck
+        uses: TinyTapeout/tt-gds-action/precheck@ttgf26g
+
+  viewer:
+    needs: gds
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: TinyTapeout/tt-gds-action/viewer@ttgf26g

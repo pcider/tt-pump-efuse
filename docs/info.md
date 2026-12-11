@@ -1,0 +1,114 @@
+## How it works
+
+This tile holds one 32-bit GF180MCU eFuse array (16 words x 2 bits, x3 select NMOS, from the
+open [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)) and a charge pump
+that supplies its programming PMOS. In the stock array the programming PMOS sources sit on VDD;
+here they and their n-well are a separate net, VPROG, driven by the pump. Blowing a fuse raises
+its resistance from about 200 ohm, and the sense amplifier reads a blown fuse as 1.
+
+**The experiment.** A Tiny Tapeout GF180 tile only has 3.3 V, and the stock fuses have been
+blown on silicon at 4.5 V. The pump is a cross-coupled voltage doubler clocked by an on-tile
+ring oscillator (about 200 MHz, trimmed with TRIM[2:0]) with pulse-skipping regulation to
+VPROG = 1.45 x VDD (4.8 V at 3.3 V). With EN low the ring stops and a PMOS parks VPROG at VDD,
+which is the same state as the stock array. The controller can program with the pump or with
+the pump bypassed (EN held low, VPROG = VDD), so each chip compares both on its own fuses.
+
+**Nothing here is verified on silicon.** The pump is SPICE-simulated only.
+
+The controller (all inputs pass a 2-flop synchroniser):
+
+- **Read** (command 01): precharges and senses all 16 words in turn and stores the 32 bits.
+  `uo[5]` then shows the bit addressed by `ui[4:0]`, `uo[7]` says the readout is valid.
+- **Program** (command 10): latches the bit address, trim, pulse length and mode, selects the
+  word, switches the pump on, waits the fixed start-up delay (500 us) and then, unless `noready`
+  or `nopump` is set, also for the pump's regulation output to report VPROG at target (time-out
+  10 ms, then `err` and no pulse). It then opens the column's programming PMOS for exactly
+  200 us, 1 ms, 10 ms or 100 ms (a prescaler of 10, or 100 with `fast`, gives 10 us ticks),
+  closes it, switches the pump off a cycle later and reads all 32 bits back.
+- **Pump only** (command 11): the same sequence with no word and no column selected: the pump
+  runs for the start-up time plus the pulse time. Use it to calibrate TRIM from CLK_DIV and to
+  measure the pump's own supply current.
+- Changing the command while a program or pump-only sequence runs aborts it (`err`).
+- The pump EN and the column program lines are gated by `ena`, `rst_n` and an 8-bit key
+  register that only holds its value during a program sequence, so the pump is off and no
+  programming PMOS is on at power-up, in reset, and outside programming.
+
+### Pinout
+
+| Pin | Name | Meaning |
+|---|---|---|
+| ui[4:0] | bit | bit address 0-31 (word = bit[4:1], column = bit[0]); also selects the readout bit |
+| ui[5] | go | rising edge runs the command |
+| ui[7:6] | cmd | 01 read all, 10 program, 11 pump only, 00 nothing |
+| uio[2:0] | trim | pump ring trim, 0 fastest, 7 slowest (latched at go) |
+| uio[4:3] | pulse | 0 = 200 us, 1 = 1 ms, 2 = 10 ms, 3 = 100 ms (latched at go) |
+| uio[5] | nopump | 1 = keep the pump off, program from VDD (3.3 V) only |
+| uio[6] | noready | 1 = do not wait for the pump's regulation output, start-up delay only |
+| uio[7] | fast | 1 = the clock is 10 MHz (times stay the same) |
+| uo[0] | clk_div | pump ring clock divided by 64 (about 3 MHz when trimmed), straight from the pump |
+| uo[1] | pump_en | pump EN as driven |
+| uo[2] | vprog_ok | the pump's regulation output, synchronised |
+| uo[3] | pulse | pulse window (fuse current on; in pump-only mode the same window) |
+| uo[4] | busy | a command is running |
+| uo[5] | rd | bit `ui[4:0]` of the last readout |
+| uo[6] | err | the last program or pump-only run was aborted or timed out |
+| uo[7] | valid | the readout is complete |
+
+All uio pins are inputs. The project clock is 1 MHz (`fast` = 0) or 10 MHz (`fast` = 1).
+
+## How to test
+
+Use `test/demoboard/pump_efuse.py` on the demo board (MicroPython, tt-micropython-firmware). It
+checks every `enable()` return value, logs every action to `pump_efuse_log.csv` on the board
+and refuses a second attempt on a bit at the same mode, trim and pulse unless `force=True`.
+
+```
+mpremote rtc --set + cp test/demoboard/pump_efuse.py : + repl
+>>> import pump_efuse as pe
+>>> pe.start('chip01')
+>>> pe.read_all()
+>>> pe.pump_only('100ms', trim=2)
+>>> pe.program(0, '200us', trim=2)
+>>> pe.program(1, '200us', pump=False)
+```
+
+### Programming procedure
+
+1. Read all 32 bits (`read_all()`); a fresh chip reads all 0.
+2. Calibrate TRIM: for trim 0 to 7 run `pump_only('100ms', trim=t)` and measure `uo[0]` with a
+   scope or frequency counter while `uo[3]` is high. Pick the code that gives 2.7-3.6 MHz on
+   `uo[0]` (170-230 MHz ring, divided by 64). Simulation suggests 2 at typical. Note `err`: if
+   the regulation output never reports the target, use `wait_ready=False` from then on.
+3. Program pairs: the even bit of a word with the pump, the odd bit with the pump bypassed,
+   same pulse, so both modes see the same word and sense amplifier. Start with 200 us (the
+   pump was sized for 100-350 us at about 12 mA).
+4. A bit that still reads 0: do not repeat the same setting. Step to a longer pulse (1 ms,
+   10 ms, 100 ms), then to a higher pump voltage via a slower or faster trim, on a new bit if
+   you want a clean comparison.
+5. Copy the log off the board (`mpremote cp :pump_efuse_log.csv .`).
+
+### Bench notes
+
+- Measure the 3.3 V supply current with a shunt (for example 1 ohm in the tile supply, or
+  the demo board's current sense if fitted) on a scope, triggered on `uo[3]`. A fuse that
+  blows shows a current step down during the pulse; this tells you when it opened, which the
+  readout cannot. Simulation expects 25-35 mA from the supply while pumping into a fuse;
+  record the pump alone (`pump_only`) as the baseline for each trim.
+- The literature reports that retrying a fuse at the same voltage does not help. Change the
+  setting instead of retrying, and log any partly blown fuse (a current step but readout 0)
+  as a result.
+- Keep pulses short: 100 ms pulses with the pump are a stress test of the pump and wiring.
+- `clk_div` stops when the pump skips cycles at target, so its frequency is only the ring
+  frequency during start-up or under load; measure it during a programming pulse or with a
+  low trim in `pump_only`.
+
+## External hardware
+
+A current shunt and scope (or a current probe) on the 3.3 V supply, and a frequency counter or
+scope on `uo[0]`. Neither is needed to read or program.
+
+## Credits
+
+The eFuse array is generated by [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)
+by egorxe, Apache-2.0, with the programming PMOS sources split onto a VPROG pin and cells
+renamed with the prefix `pcider_pump_`.

@@ -1,0 +1,58 @@
+# Tiny Tapeout project information
+project:
+  title:        "Charge-pumped eFuse"      # Project title
+  author:       "cider"      # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "32-bit GF180MCU eFuse array programmed from an on-tile charge pump, with a pump bypass to compare against 3.3 V programming"      # One line description of what your project does
+  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     1000000       # Clock frequency in Hz (or 0 if not applicable)
+
+  # How many tiles your design occupies? A single tile is about 340x160 uM.
+  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_pcider_pump_efuse"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.v"
+    - "pcider_pump_cp.v"
+    - "pcider_pump_efuse_x3_16x2.v"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
+pinout:
+  # Inputs
+  ui[0]: "bit[0]"
+  ui[1]: "bit[1]"
+  ui[2]: "bit[2]"
+  ui[3]: "bit[3]"
+  ui[4]: "bit[4]"
+  ui[5]: "go"
+  ui[6]: "cmd[0]"
+  ui[7]: "cmd[1]"
+
+  # Outputs
+  uo[0]: "clk_div"
+  uo[1]: "pump_en"
+  uo[2]: "vprog_ok"
+  uo[3]: "pulse"
+  uo[4]: "busy"
+  uo[5]: "rd"
+  uo[6]: "err"
+  uo[7]: "valid"
+
+  # Bidirectional pins
+  uio[0]: "trim[0]"
+  uio[1]: "trim[1]"
+  uio[2]: "trim[2]"
+  uio[3]: "pulse[0]"
+  uio[4]: "pulse[1]"
+  uio[5]: "nopump"
+  uio[6]: "noready"
+  uio[7]: "fast"
+
+# Do not change!
+yaml_version: 6
