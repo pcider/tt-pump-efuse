@@ -52,7 +52,7 @@ The controller (all inputs pass a 2-flop synchroniser):
 | Pin | Name | Meaning |
 |---|---|---|
 | ui[4:0] | bit | bit address 0-31 (word = bit[4:1], column = bit[0]); also selects the readout bit |
-| ui[5] | go | rising edge runs the command |
+| ui[5] | go | rising edge runs the command; after reset go must be low once before a command is accepted |
 | ui[7:6] | cmd | 01 read all, 10 program, 11 pump only, 00 nothing |
 | uio[2:0] | trim | pump ring trim, 0 fastest, 7 slowest (latched at go) |
 | uio[4:3] | pulse | 0 = 200 us, 1 = 1 ms, 2 = 10 ms, 3 = 100 ms (latched at go) |

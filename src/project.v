@@ -29,6 +29,10 @@
  * The pump EN and the column program lines are gated with ena, rst_n and an 8-bit key
  * register that only holds its value during a program sequence, so a random flop state at
  * power-up cannot switch the pump on or open a programming PMOS.
+ *
+ * After reset, commands are accepted only once the synchronised go has been seen low (three
+ * clocks after reset, when the synchroniser holds real input), so a go held high through
+ * reset release cannot start a command: it needs a fresh low-to-high edge.
  */
 
 `default_nettype none
@@ -55,6 +59,8 @@ module tt_um_pcider_pump_efuse #(
 
   reg [7:0] ui_m, ui_s, uio_m, uio_s;
   reg rdy_m, rdy_s, rdy_seen, go_q;
+  reg [1:0] arm_cnt;
+  reg armed;
 
   wire [4:0] addr = ui_s[4:0];
   wire go = ui_s[5];
@@ -111,6 +117,8 @@ module tt_um_pcider_pump_efuse #(
       rdy_s <= 1'b0;
       rdy_seen <= 1'b0;
       go_q <= 1'b0;
+      arm_cnt <= 2'd0;
+      armed <= 1'b0;
       state <= S_IDLE;
       cmd_l <= 2'd0;
       col_l <= 1'b0;
@@ -140,6 +148,10 @@ module tt_um_pcider_pump_efuse #(
       rdy_m <= vprog_ok;
       rdy_s <= rdy_m;
       go_q <= go;
+      if (arm_cnt != 2'd3)
+        arm_cnt <= arm_cnt + 2'd1;
+      else if (!go)
+        armed <= 1'b1;
       pre <= tick ? 7'd0 : pre + 7'd1;
       case (state)
         S_IDLE: begin
@@ -149,7 +161,7 @@ module tt_um_pcider_pump_efuse #(
           bit_sel <= 16'd0;
           preset_n_q <= 1'b1;
           sense_q <= 1'b0;
-          if (go && !go_q && cmd != 2'd0) begin
+          if (armed && go && !go_q && cmd != 2'd0) begin
             cmd_l <= cmd;
             fast_l <= uio_s[7];
             valid <= 1'b0;

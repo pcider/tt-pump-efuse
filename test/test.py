@@ -305,6 +305,47 @@ async def test_reset_and_ena_force_off(dut):
 
 
 @cocotb.test()
+async def test_held_command_at_reset(dut):
+    # a program or pump-only command already on ui_in, with go held high through reset
+    # release, must not run: no pulse, no word select, pump EN low, until go has been low
+    w = await setup(dut)
+    u = dut.user_project
+    sel_seen = []
+
+    async def sel_watch():
+        while True:
+            await FallingEdge(dut.clk)
+            if val(u.u_efuse.BIT_SEL):
+                sel_seen.append(val(u.u_efuse.BIT_SEL))
+
+    patterns = [(0xA2, 0), (0xA2, uio(noready=1)), (0xA2, uio(nopump=1)),
+                (ui(31, go=1, cmd=PROG), uio(pulse=3, noready=1)),
+                (ui(0, go=1, cmd=PROG), uio(fast=1)), (ui(12, go=1, cmd=DRY), uio(noready=1)),
+                (0xFF, 0xFF)]
+    for ui_v, uio_v in patterns:
+        dut.rst_n.value = 0
+        dut.ui_in.value = ui_v
+        dut.uio_in.value = uio_v
+        await ClockCycles(dut.clk, 5)
+        watcher = cocotb.start_soon(sel_watch())
+        dut.rst_n.value = 1
+        await ClockCycles(dut.clk, STARTUP_US + 1500)
+        watcher.cancel()
+        assert w.pulses == [], f'ui_in {ui_v:02x}: held command pulsed {w.pulses}'
+        assert w.en_runs == [] and not uo_bit(dut, 1), f'ui_in {ui_v:02x}: pump EN rose'
+        assert sel_seen == [], f'ui_in {ui_v:02x}: BIT_SEL driven {sel_seen[:4]}'
+        assert not uo_bit(dut, 4) and not uo_bit(dut, 3), f'ui_in {ui_v:02x}: command started'
+    # go released, then a fresh edge runs normally
+    dut.ui_in.value = ui(2, cmd=PROG)
+    dut.uio_in.value = 0
+    await ClockCycles(dut.clk, 4)
+    before = await read_all(dut)
+    assert await program(dut, 2, noready=1) == 1
+    assert w.pulses[-1][:3] == (1, 0, 200)
+    assert await read_all(dut) == before | 1 << 2
+
+
+@cocotb.test()
 async def test_demoboard_script(dut):
     # runs test/demoboard/pump_efuse.py, the demo board script, against the design through a
     # stand-in ttboard module, in real time at 1 MHz
