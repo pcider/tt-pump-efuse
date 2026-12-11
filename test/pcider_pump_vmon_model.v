@@ -11,3 +11,5 @@ module pcider_pump_vmon (
     inout VMON
 );
 endmodule
+
+`default_nettype wire
