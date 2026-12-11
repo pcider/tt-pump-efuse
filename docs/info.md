@@ -15,8 +15,9 @@ the stock array. The controller can program with the pump on or off (`nopump`: E
 the fuse current comes from VDD through the park switch, about 90 ohm at typical in
 simulation, so a little below the stock array's 3.3 V), so each chip compares both on its own fuses.
 
-**Nothing here is verified on silicon.** The pump is SPICE-simulated only, and the simulation
-of the final layout is not encouraging: with no load it regulates at about 5.4 V, but into a
+**Nothing here is verified on silicon.** The pump on this tile is layout version v1.6 (PMOS
+flying capacitors, 250 um precharge diodes, 120 um park switch). It is SPICE-simulated only,
+and the simulation of its core is not encouraging, so it is not a programming path to rely on: with no load it regulates at about 5.4 V, but into a
 fuse-like 450 ohm load it folds back to about 3 V at typical and 1.6 V at slow/hot: the NMOS
 switches that recharge the flying capacitors lose gate drive to body effect once VPROG sags. So the pump may deliver less
 than the direct 3.3 V path. It is safe either way (VPROG only drops under load, and the park
