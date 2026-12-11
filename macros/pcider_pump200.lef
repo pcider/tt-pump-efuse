@@ -1,0 +1,104 @@
+VERSION 5.7 ;
+BUSBITCHARS "[]" ;
+DIVIDERCHAR "/" ;
+MACRO pcider_pump200
+  CLASS BLOCK ;
+  FOREIGN pcider_pump200 ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 180.000 BY 260.000 ;
+  PIN VPROG
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal3 ;
+        RECT 0.000 116.140 3.600 136.140 ;
+    END
+  END VPROG
+  PIN VDD
+    DIRECTION INOUT ;
+    USE POWER ;
+    PORT
+      LAYER Metal4 ;
+        RECT 11.860 0.000 14.860 260.000 ;
+      LAYER Metal4 ;
+        RECT 51.860 0.000 54.860 260.000 ;
+      LAYER Metal4 ;
+        RECT 91.860 0.000 94.860 260.000 ;
+      LAYER Metal4 ;
+        RECT 131.860 0.000 134.860 260.000 ;
+      LAYER Metal4 ;
+        RECT 171.860 0.000 174.860 260.000 ;
+    END
+  END VDD
+  PIN VSS
+    DIRECTION INOUT ;
+    USE GROUND ;
+    PORT
+      LAYER Metal4 ;
+        RECT 16.560 0.000 19.560 260.000 ;
+      LAYER Metal4 ;
+        RECT 56.560 0.000 59.560 260.000 ;
+      LAYER Metal4 ;
+        RECT 96.560 0.000 99.560 260.000 ;
+      LAYER Metal4 ;
+        RECT 136.560 0.000 139.560 260.000 ;
+    END
+  END VSS
+  PIN CLK_DIV
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 133.280 258.000 133.840 260.000 ;
+    END
+  END CLK_DIV
+  PIN EN
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 16.800 258.000 17.360 260.000 ;
+    END
+  END EN
+  PIN TRIM[0]
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 45.920 258.000 46.480 260.000 ;
+    END
+  END TRIM[0]
+  PIN TRIM[1]
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 75.040 258.000 75.600 260.000 ;
+    END
+  END TRIM[1]
+  PIN TRIM[2]
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 104.160 258.000 104.720 260.000 ;
+    END
+  END TRIM[2]
+  PIN VPROG_OK
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal2 ;
+        RECT 162.400 258.000 162.960 260.000 ;
+    END
+  END VPROG_OK
+  OBS
+      LAYER Metal1 ;
+        RECT 0.000 0.000 180.000 260.000 ;
+      LAYER Metal2 ;
+        RECT 0.000 0.000 180.000 258.000 ;
+      LAYER Metal3 ;
+        RECT 4.100 0.000 180.000 260.000 ;
+  END
+END pcider_pump200
+END LIBRARY

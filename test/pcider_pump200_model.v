@@ -6,7 +6,7 @@
 
 `timescale 1ns/1ps
 
-module pcider_pump_cp #(
+module pcider_pump200 #(
     parameter STARTUP_NS = 120000,
     parameter HALF_NS = 1700
 ) (

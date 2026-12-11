@@ -242,7 +242,7 @@ module tt_um_pcider_pump_efuse #(
     end
   end
 
-  pcider_pump_cp u_pump (
+  pcider_pump200 u_pump (
       .EN(pump_en),
       .TRIM(trim_l),
       .VPROG(vprog),

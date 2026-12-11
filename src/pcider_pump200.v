@@ -1,12 +1,12 @@
 // Blackbox for the charge-pump hard macro (VPROG supply for the eFuse programming PMOS)
-// The behavioural model for simulation is test/pcider_pump_cp_model.v
+// The behavioural model for simulation is test/pcider_pump200_model.v
 
 `default_nettype none
 
 /* verilator lint_off UNUSEDSIGNAL */
 /* verilator lint_off UNDRIVEN */
 (* blackbox *)
-module pcider_pump_cp (
+module pcider_pump200 (
 `ifdef USE_POWER_PINS
     inout wire VDD,
     inout wire VSS,
