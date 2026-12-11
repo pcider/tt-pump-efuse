@@ -410,6 +410,21 @@ proc efx_vprog_wire {} {
 # analog pin ua[0] by a Metal4 line down a column of the pump with no Metal4 in it and a short
 # jog at the die edge. Both nets are special, so the router leaves them alone.
 
+# the template pins are applied after the PDN step, so read a pin box from the DEF template
+proc efx_template_pin {name} {
+    set f [open $::env(FP_DEF_TEMPLATE)]
+    set def [read $f]
+    close $f
+    set i [string first "- $name + NET" $def]
+    if {$i < 0} { error "pump efuse: $name not in $::env(FP_DEF_TEMPLATE)" }
+    set blk [string range $def $i [string first ";" $def $i]]
+    if {![regexp {LAYER\s+(\S+)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\).*PLACED\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+N\M} $blk -> l x1 y1 x2 y2 px py]} {
+        error "pump efuse: cannot read the $name pin from the template"
+    }
+    if {$l ne "Metal4"} { error "pump efuse: template pin $name on $l" }
+    return [list [expr {$px + $x1}] [expr {$py + $y1}] [expr {$px + $x2}] [expr {$py + $y2}]]
+}
+
 proc efx_vmon_wires {} {
     set block [ord::get_db_block]
     if {[$block findInst u_vmon] eq "NULL"} { return }
@@ -440,10 +455,7 @@ proc efx_vmon_wires {} {
     set mnet [$itm getNet]
     set bt [$block findBTerm {ua[0]}]
     if {$bt eq "NULL" || $mnet eq "NULL" || [$bt getNet] ne $mnet} { error "pump efuse: VMON is not on ua\[0\]" }
-    set pb [[lindex [$bt getBPins] 0] getBBox]
-    set ux1 [$pb xMin]
-    set ux2 [$pb xMax]
-    set uy1 [$pb yMin]
+    lassign [efx_template_pin {ua[0]}] ux1 uy1 ux2 uy2
     $mnet setSpecial
     $itm setSpecial
     set sw [odb::dbSWire_create $mnet ROUTED]
