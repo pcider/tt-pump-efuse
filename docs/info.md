@@ -10,10 +10,10 @@ its resistance from about 200 ohm, and the sense amplifier reads a blown fuse as
 blown on silicon at 4.5 V. The pump is a cross-coupled voltage doubler clocked by an on-tile
 ring oscillator (about 200 MHz, trimmed with TRIM[2:0]) with pulse-skipping regulation: an
 inverter-threshold comparator on VPROG/3 stops the clock above about 4.6-4.9 V (simulation).
-With EN low the ring stops. This first pump has no park switch, so VPROG is then not tied to
-VDD: it sits about a threshold below VDD through the pump's own switches (simulation). The
-controller can program with the pump on or off (`nopump`: EN held low, VPROG from that
-path only, a weaker supply than the stock array's 3.3 V), so each chip compares both on its own fuses.
+With EN low the ring stops and a 120 um PMOS park switch ties VPROG to VDD, the same state as
+the stock array. The controller can program with the pump on or off (`nopump`: EN held low,
+the fuse current comes from VDD through the park switch, about 90 ohm at typical in
+simulation, so a little below the stock array's 3.3 V), so each chip compares both on its own fuses.
 
 **Nothing here is verified on silicon.** The pump is SPICE-simulated only.
 
@@ -44,7 +44,7 @@ The controller (all inputs pass a 2-flop synchroniser):
 | ui[7:6] | cmd | 01 read all, 10 program, 11 pump only, 00 nothing |
 | uio[2:0] | trim | pump ring trim, 0 fastest, 7 slowest (latched at go) |
 | uio[4:3] | pulse | 0 = 200 us, 1 = 1 ms, 2 = 10 ms, 3 = 100 ms (latched at go) |
-| uio[5] | nopump | 1 = keep the pump off, program from VPROG with the pump off (below 3.3 V) |
+| uio[5] | nopump | 1 = keep the pump off, program from VDD through the park switch |
 | uio[6] | noready | 1 = do not wait for the pump's regulation output, start-up delay only |
 | uio[7] | fast | 1 = the clock is 10 MHz (times stay the same) |
 | uo[0] | clk_div | pump ring clock divided by 64 (about 3 MHz when trimmed), straight from the pump |
