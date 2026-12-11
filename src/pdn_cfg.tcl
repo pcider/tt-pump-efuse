@@ -411,12 +411,19 @@ proc efx_vprog_wire {} {
 # jog at the die edge. Both nets are special, so the router leaves them alone.
 
 # the template pins are applied after the PDN step, so read a pin box from the DEF template
+set ::efx_src_dir [file dirname [file normalize [info script]]]
+
 proc efx_template_pin {name} {
-    set f [open $::env(FP_DEF_TEMPLATE)]
+    if {[info exists ::env(FP_DEF_TEMPLATE)]} {
+        set t $::env(FP_DEF_TEMPLATE)
+    } else {
+        set t $::efx_src_dir/../tt/tech/gf180mcuD/def/analog/tt_analog_1x2.def
+    }
+    set f [open $t]
     set def [read $f]
     close $f
     set i [string first "- $name + NET" $def]
-    if {$i < 0} { error "pump efuse: $name not in $::env(FP_DEF_TEMPLATE)" }
+    if {$i < 0} { error "pump efuse: $name not in $t" }
     set blk [string range $def $i [string first ";" $def $i]]
     if {![regexp {LAYER\s+(\S+)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\).*PLACED\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+N\M} $blk -> l x1 y1 x2 y2 px py]} {
         error "pump efuse: cannot read the $name pin from the template"
