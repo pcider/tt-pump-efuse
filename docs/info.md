@@ -15,16 +15,16 @@ the stock array. The controller can program with the pump on or off (`nopump`: E
 the fuse current comes from VDD through the park switch, about 90 ohm at typical in
 simulation, so a little below the stock array's 3.3 V), so each chip compares both on its own fuses.
 
-**Nothing here is verified on silicon.** The pump on this tile is layout version v1.9: PMOS
-flying capacitors, 250 um precharge diodes, a 120 um park switch, and a small unloaded auxiliary
+**Nothing here is verified on silicon.** The pump on this tile is layout version v2.0: PMOS
+flying capacitors, 250 um precharge diodes, a 120 um park switch, a small unloaded auxiliary
 doubler that drives the gates of the NMOS switches recharging the flying capacitors, so they
 keep full gate drive under load (without it, earlier versions folded back to about 3 V into a
-fuse, as body effect starved those switches). SPICE of the layout netlist (no parasitics yet), 450 ohm
-fuse-like load, 3.3 V: VPROG averages about 4.0 V with 2 V of ripple, about 28 mW into the fuse,
-the same as the stock array at 4.5 V (27 mW) and twice the `nopump` path (14 mW), from about
-21 mA of supply current. At the slow/hot corner (3.0 V, 125 C) it only reaches about 1.9 V (4 mW), so there the pump is
-weaker than the direct path. With no load it regulates at 5.3-5.7 V, highest internal node
-about 6 V. So at typical the pump is a real programming path; at slow corners it may not be.
+fuse, as body effect starved those switches), and a two-phase clock that stays balanced at the
+slow corner (in v1.9 one phase died there). SPICE, 450 ohm fuse-like load: at typical (3.3 V)
+VPROG averages about 3.7 V and puts about 24 mW into the fuse, close to the stock array at
+4.5 V (27 mW) and well above the `nopump` path (14 mW), from about 17 mA of supply current; at
+the slow/hot corner (3.0 V, 125 C) about 3.3 V and 16 mW. With no load it regulates near 5 V.
+So in simulation the pump is a real programming path at every corner, if a modest one.
 It is safe either way: VPROG only drops under load, and the park switch holds it at VDD when
 off. Program pairs with and without the pump; measuring how far VPROG really gets is the point
 of the tile.
