@@ -345,6 +345,66 @@ async def test_held_command_at_reset(dut):
     assert await read_all(dut) == before | 1 << 2
 
 
+SIG = 0xA5C3
+# sig first, and settled before the rest: a random signature turns the gates off
+FLOPS = ['sig', 'ui_m', 'ui_s', 'uio_m', 'uio_s', 'rdy_m', 'rdy_s', 'rdy_seen', 'go_q', 'arm_cnt', 'armed',
+         'state', 'cmd_l', 'col_l', 'psel_l', 'nopump_l', 'noready_l', 'fast_l', 'trim_l', 'pre', 'cnt',
+         'word', 'step', 'bit_sel', 'col_q', 'en_q', 'preset_n_q', 'sense_q', 'shadow', 'valid', 'err']
+
+
+@cocotb.test(skip=GL)
+async def test_random_power_up(dut):
+    # a TT tile powers up with random flops and ena high, and rst_n is often high too:
+    # over 256 random power-ups (clock stopped, then running) nothing may reach the macros
+    # before the first reset
+    u = dut.user_project
+    f, p = u.u_efuse, u.u_pump
+    clock = Clock(dut.clk, 1, unit='us')
+    rng = random.Random(2612)
+
+    def quiet(why):
+        assert val(p.EN) == 0, f'{why}: pump EN {p.EN.value}'
+        assert val(f.BIT_SEL) == 0, f'{why}: BIT_SEL {f.BIT_SEL.value}'
+        assert val(f.COL_PROG_N) == 3, f'{why}: COL_PROG_N {f.COL_PROG_N.value}'
+        assert val(f.PRESET_N) == 1 and val(f.SENSE) == 0, f'{why}: preset/sense driven'
+
+    for seed in range(256):
+        dut.ena.value = 1
+        dut.rst_n.value = 1
+        dut.ui_in.value = rng.choice([0, 0xA2, 0xE2, rng.randrange(256)])
+        dut.uio_in.value = rng.randrange(256)
+        for name in FLOPS:
+            h = getattr(u, name)
+            v = rng.randrange(1 << len(h))
+            while name == 'sig' and v == SIG:
+                v = rng.randrange(1 << 16)
+            h.value = v
+            if name == 'sig':
+                await Timer(1, unit='ns')
+        await Timer(200, unit='ns')
+        quiet(f'seed {seed}, no clock')
+        clock.start()
+        for c in range(rng.choice([50, 600, 2000])):
+            await FallingEdge(dut.clk)
+            quiet(f'seed {seed}, clock cycle {c}')
+        clock.stop()
+        await Timer(1, unit='us')
+    # the first reset makes the tile usable
+    dut.ui_in.value = 0
+    dut.uio_in.value = 0
+    dut.rst_n.value = 0
+    await Timer(5, unit='us')
+    dut.rst_n.value = 1
+    clock.start()
+    await ClockCycles(dut.clk, 4)
+    w = Watch(dut)
+    before = await read_all(dut)
+    assert await program(dut, 9, noready=1) == 1
+    assert w.pulses[-1][:3] == (4, 1, 200)
+    assert await read_all(dut) == before | 1 << 9
+    clock.stop()
+
+
 @cocotb.test()
 async def test_demoboard_script(dut):
     # runs test/demoboard/pump_efuse.py, the demo board script, against the design through a

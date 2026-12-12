@@ -115,7 +115,9 @@ module pcider_pump_efuse_x3_16x2 #(
                     fuses[i] = fuses[i] | (~COL_PROG_N);
                     ones = ones + 1;
                 end
-            `assert(ones == 1)
+            // no word selected writes nothing: allowed for the delta cycle in which reset or
+            // ena low clears the gated word select and column lines together
+            `assert(ones <= 1)
 
             state = STATE_WRITE;
         end else begin

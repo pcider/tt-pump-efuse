@@ -26,9 +26,13 @@
  * uo_out[7]   readout valid
  * ua[0]       VMON = VPROG / 3, from a 60 kohm poly divider on VPROG (monitor only)
  *
- * The pump EN and the column program lines are gated with ena, rst_n and an 8-bit key
- * register that only holds its value during a program sequence, so a random flop state at
- * power-up cannot switch the pump on or open a programming PMOS.
+ * Every macro control (pump EN, word select, column program lines, preset and sense) is
+ * gated with ena, rst_n and a 16-bit signature register that only reset loads with SIG.
+ * A TT tile is power-gated and powers up with random flops and ena high, often with rst_n
+ * high too; a random signature matches SIG with a chance of 1 in 65536, so until the first
+ * reset no flop state can switch the pump on or open a programming PMOS. The column
+ * program lines are also gated with the pulse state, the pump EN with the start, pulse and
+ * hold states, and all three are cleared every clock outside those states.
  *
  * After reset, commands are accepted only once the synchronised go has been seen low (three
  * clocks after reset, when the synchroniser holds real input), so a go held high through
@@ -55,7 +59,7 @@ module tt_um_pcider_pump_efuse #(
   localparam [1:0] C_READ = 2'b01, C_DRY = 2'b11;
   localparam [2:0] S_IDLE = 3'd0, S_START = 3'd1, S_PULSE = 3'd2, S_HOLD = 3'd3,
       S_OFF = 3'd4, S_READ = 3'd5, S_DONE = 3'd6;
-  localparam [7:0] KEY = 8'hA5;
+  localparam [15:0] SIG = 16'hA5C3;
 
   reg [7:0] ui_m, ui_s, uio_m, uio_s;
   reg rdy_m, rdy_s, rdy_seen, go_q;
@@ -82,11 +86,16 @@ module tt_um_pcider_pump_efuse #(
   reg preset_n_q, sense_q;
   reg [31:0] shadow;
   reg valid, err;
-  (* fsm_encoding = "none" *) reg [7:0] key;
+  (* keep *) reg [15:0] sig;
 
-  wire live = ena & rst_n & (key == KEY);
-  wire pump_en = en_q & live;
-  wire [1:0] col_prog_n = ~(col_q & {2{live}});
+  wire live = ena & rst_n & (sig == SIG);
+  wire in_pulse = state == S_PULSE;
+  wire pump_on = state == S_START || state == S_PULSE || state == S_HOLD;
+  wire pump_en = en_q & live & pump_on;
+  wire [1:0] col_prog_n = ~(col_q & {2{live & in_pulse}});
+  wire [15:0] bit_sel_g = bit_sel & {16{live}};
+  wire preset_n_g = preset_n_q | ~live;
+  wire sense_g = sense_q & live;
 
   wire vprog_ok;
   wire clk_div;
@@ -139,7 +148,7 @@ module tt_um_pcider_pump_efuse #(
       shadow <= 32'd0;
       valid <= 1'b0;
       err <= 1'b0;
-      key <= 8'd0;
+      sig <= SIG;
     end else begin
       ui_m <= ui_in;
       ui_s <= ui_m;
@@ -153,11 +162,14 @@ module tt_um_pcider_pump_efuse #(
       else if (!go)
         armed <= 1'b1;
       pre <= tick ? 7'd0 : pre + 7'd1;
+      if (!in_pulse)
+        col_q <= 2'b00;
+      if (!pump_on)
+        en_q <= 1'b0;
       case (state)
         S_IDLE: begin
           col_q <= 2'b00;
           en_q <= 1'b0;
-          key <= 8'd0;
           bit_sel <= 16'd0;
           preset_n_q <= 1'b1;
           sense_q <= 1'b0;
@@ -178,7 +190,6 @@ module tt_um_pcider_pump_efuse #(
               err <= 1'b0;
               rdy_seen <= 1'b0;
               en_q <= !uio_s[5];
-              key <= KEY;
               bit_sel <= cmd == C_DRY ? 16'd0 : 16'd1 << addr[4:1];
               pre <= 7'd0;
               cnt <= 14'd0;
@@ -217,7 +228,6 @@ module tt_um_pcider_pump_efuse #(
         S_HOLD: state <= S_OFF;
         S_OFF: begin
           en_q <= 1'b0;
-          key <= 8'd0;
           bit_sel <= 16'd0;
           word <= 4'd0;
           step <= 3'd0;
@@ -249,6 +259,7 @@ module tt_um_pcider_pump_efuse #(
           endcase
         end
         default: begin
+          bit_sel <= 16'd0;
           if (!go)
             state <= S_IDLE;
         end
@@ -266,10 +277,10 @@ module tt_um_pcider_pump_efuse #(
 
   pcider_pump_efuse_x3_16x2 u_efuse (
       .VPROG(vprog),
-      .BIT_SEL(bit_sel),
+      .BIT_SEL(bit_sel_g),
       .COL_PROG_N(col_prog_n),
-      .PRESET_N(preset_n_q),
-      .SENSE(sense_q),
+      .PRESET_N(preset_n_g),
+      .SENSE(sense_g),
       .OUT(fuse_out)
   );
 

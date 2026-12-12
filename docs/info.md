@@ -43,9 +43,14 @@ The controller (all inputs pass a 2-flop synchroniser):
   runs for the start-up time plus the pulse time. Use it to calibrate TRIM from CLK_DIV and to
   measure the pump's own supply current.
 - Changing the command while a program or pump-only sequence runs aborts it (`err`).
-- The pump EN and the column program lines are gated by `ena`, `rst_n` and an 8-bit key
-  register that only holds its value during a program sequence, so the pump is off and no
-  programming PMOS is on at power-up, in reset, and outside programming.
+- Every macro control (pump EN, word select, column program lines, preset, sense) is gated
+  by `ena`, `rst_n` and a 16-bit signature register that only reset loads. A TT tile is
+  power-gated: selecting it powers it up with random flops and `ena` high, often with
+  `rst_n` high too. A random signature matches with a chance of 1 in 65536, so the pump stays
+  off and no programming PMOS opens until the first reset. The column lines are also gated
+  with the pulse state and the pump EN with the start, pulse and hold states.
+- **Hold `rst_n` low before selecting the project** and release it only after the clock runs;
+  the project does nothing useful until it has been reset once.
 
 ### Pinout
 
@@ -73,7 +78,10 @@ All uio pins are inputs. The project clock is 1 MHz (`fast` = 0) or 10 MHz (`fas
 
 ## How to test
 
-Use `test/demoboard/pump_efuse.py` on the demo board (MicroPython, tt-micropython-firmware). It
+Use `test/demoboard/pump_efuse.py` on the demo board (MicroPython, tt-micropython-firmware).
+`start()` calls `tt.reset_project(True)` before `enable()` (and again after it, since `enable()`
+may toggle reset on the first load), starts the clock and only then releases reset. Do the same
+by hand: `tt.reset_project(True)`, then `tt.shuttle.tt_um_pcider_pump_efuse.enable()`. It
 checks every `enable()` return value, logs every action to `pump_efuse_log.csv` on the board
 and refuses a second attempt on a bit at the same mode, trim and pulse unless `force=True`.
 
