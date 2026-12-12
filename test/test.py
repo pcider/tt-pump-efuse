@@ -374,7 +374,7 @@ async def test_random_power_up(dut):
         dut.ui_in.value = rng.choice([0, 0xA2, 0xE2, rng.randrange(256)])
         dut.uio_in.value = rng.randrange(256)
         for name in FLOPS:
-            h = getattr(u, name)
+            h = u.u_sig.r if name == 'sig' else getattr(u, name)
             v = rng.randrange(1 << len(h))
             while name == 'sig' and v == SIG:
                 v = rng.randrange(1 << 16)

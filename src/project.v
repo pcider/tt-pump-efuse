@@ -86,7 +86,8 @@ module tt_um_pcider_pump_efuse #(
   reg preset_n_q, sense_q;
   reg [31:0] shadow;
   reg valid, err;
-  (* keep *) reg [15:0] sig;
+  wire [15:0] sig;
+  pcider_sig16 #(.SIG(SIG)) u_sig (.clk(clk), .rst_n(rst_n), .q(sig));
 
   wire live = ena & rst_n & (sig == SIG);
   wire in_pulse = state == S_PULSE;
@@ -148,7 +149,6 @@ module tt_um_pcider_pump_efuse #(
       shadow <= 32'd0;
       valid <= 1'b0;
       err <= 1'b0;
-      sig <= SIG;
     end else begin
       ui_m <= ui_in;
       ui_s <= ui_m;
@@ -297,4 +297,35 @@ module tt_um_pcider_pump_efuse #(
   assign uio_out = 8'd0;
   assign uio_oe = 8'd0;
 
+endmodule
+
+// 16-bit signature register: only reset loads it (with SIG), after that every flop holds its
+// value. Synthesis folds a register that only holds its reset value into a constant, so for
+// synthesis the flops are standard cells instantiated directly (set flops for 1 bits, reset
+// flops for 0 bits, D tied to Q); simulation uses the behavioural form.
+module pcider_sig16 #(
+    parameter [15:0] SIG = 16'hA5C3
+) (
+    input  wire        clk,
+    input  wire        rst_n,
+    output wire [15:0] q
+);
+`ifdef SYNTHESIS
+  genvar i;
+  generate
+    for (i = 0; i < 16; i = i + 1) begin : g_bit
+      if (SIG[i]) begin : g_one
+        gf180mcu_fd_sc_mcu7t5v0__dffsnq_1 u_ff (.CLK(clk), .D(q[i]), .SETN(rst_n), .Q(q[i]));
+      end else begin : g_zero
+        gf180mcu_fd_sc_mcu7t5v0__dffrnq_1 u_ff (.CLK(clk), .D(q[i]), .RN(rst_n), .Q(q[i]));
+      end
+    end
+  endgenerate
+`else
+  reg [15:0] r;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)
+      r <= SIG;
+  assign q = r;
+`endif
 endmodule
